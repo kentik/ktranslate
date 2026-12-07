@@ -34,6 +34,7 @@ type Poller struct {
 	extension        extension.Extension
 	gconf            *kt.SnmpGlobalConfig
 	pingSec          int
+	pingCount        int
 }
 
 func NewPoller(server *gosnmp.GoSNMP, gconf *kt.SnmpGlobalConfig, conf *kt.SnmpDeviceConfig, jchfChan chan []*kt.JCHF, metrics *kt.SnmpDeviceMetric, profile *mibs.Profile, log logger.ContextL, logchan chan string) *Poller {
@@ -102,6 +103,11 @@ func NewPollerForPing(gconf *kt.SnmpGlobalConfig, conf *kt.SnmpDeviceConfig, jch
 		pingSec = 60
 	}
 
+	pingCount := conf.PingCount
+	if pingCount == 0 {
+		pingCount = gconf.PingCount
+	}
+
 	// How long to wait for a response back.
 	timeout := time.Millisecond * time.Duration(conf.TimeoutMS)
 	if timeout == 0 {
@@ -116,6 +122,7 @@ func NewPollerForPing(gconf *kt.SnmpGlobalConfig, conf *kt.SnmpDeviceConfig, jch
 		jitterTimeSec:  jitterTimeSec,
 		deviceMetrics:  NewDeviceMetrics(gconf, conf, metrics, nil, profile, log),
 		pingSec:        pingSec,
+		pingCount:      pingCount,
 		gconf:          gconf,
 	}
 
@@ -287,7 +294,11 @@ func (p *Poller) StartPingOnlyLoop(ctx context.Context) {
 	fastTick := time.Duration(kt.LookupEnvInt("KENTIK_FAST_PING_TICK_SEC", 10)) * time.Second
 	slowTick := time.Duration(p.pingSec) * time.Second
 
-	p.pinger.Reset(slowTick, p.counterTimeSec/p.pingSec)
+	slowCount := p.pingCount
+	if slowCount <= 0 {
+		slowCount = p.counterTimeSec / p.pingSec
+	}
+	p.pinger.Reset(slowTick, slowCount)
 	p.log.Infof("snmpPing: First run will be at %v. Running every %v, Sending %d probes", firstCollection, counterAlignment, p.counterTimeSec/p.pingSec)
 
 	go func() {
@@ -356,7 +367,7 @@ func (p *Poller) runFastPoll(ctx context.Context, fastTick time.Duration, fastDu
 
 	defer func() { // When we leave this loop, return to slow polling.
 		fastCheck.Stop()
-		p.pinger.Reset(slowTick, p.counterTimeSec/p.pingSec)
+		p.pinger.Reset(slowTick, slowCount)
 		p.log.Infof("Fast ping done.")
 	}()
 

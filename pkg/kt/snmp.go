@@ -216,6 +216,7 @@ type SnmpDeviceConfig struct {
 	RunPing             bool              `yaml:"response_time,omitempty"`
 	Ext                 *ExtensionSet     `yaml:"ext,omitempty"`
 	PingSec             int               `yaml:"ping_interval_sec,omitempty"`
+	PingCount           int               `yaml:"ping_count,omitempty"`
 	PurgeDevice         int               `yaml:"purge_after_num"`                    // Delete this device if its not seen after X discovery attempts. Default is 0, which means things never get purged unless global value is true. Set to -1 to pin device always.
 	NoCheckIncreasing   bool              `yaml:"no_check_increasing_oids,omitempty"` // 'c: do not check returned OIDs are increasing'
 	allUserTags         map[string]string
@@ -300,6 +301,7 @@ type SnmpGlobalConfig struct {
 	GlobalV3              *V3SNMPConfig          `yaml:"global_v3"`
 	RunPing               bool                   `yaml:"response_time"`
 	PingSec               int                    `yaml:"ping_interval_sec,omitempty"`
+	PingCount             int                    `yaml:"ping_count,omitempty"`
 	PingOnly              bool                   `yaml:"ping_only,omitempty"`
 	PurgeDevices          int                    `yaml:"purge_devices_after_num"` // Delete any device if its not seen after X discovery attempts. Default is 0, which means things never get purged.
 	NoDeviceHardcodedOids bool                   `yaml:"no_device_hardcoded_oids"`
