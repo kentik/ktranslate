@@ -127,6 +127,14 @@ func (kc *KTranslate) flowToJCHF(ctx context.Context, dst *kt.JCHF, src *Flow, c
 	dst.SrcThirdAsn = src.CHF.SrcThirdAsn()
 	dst.DstThirdAsn = src.CHF.DstThirdAsn()
 
+	// Guard some Ilse of Man shenanigans
+	if dst.SrcGeo == "GG" && dst.SrcGeoRegion == "Isle of Man" {
+		dst.SrcGeo = "IM"
+	}
+	if dst.DstGeo == "GG" && dst.DstGeoRegion == "Isle of Man" {
+		dst.DstGeo = "IM"
+	}
+
 	// Do we have info about this device?
 	custColNames := map[uint32]string{}
 	if d := kc.apic.GetDevice(ctx, dst.CompanyId, dst.DeviceId); d != nil {
@@ -531,14 +539,14 @@ func (kc *KTranslate) doEnrichments(ctx context.Context, msgs []*kt.JCHF) []*kt.
 
 		// Internal ips get special handling
 		if kc.rule.IsInternal(sip, msg.SrcAs) {
-			if msg.SrcGeo == "" {
+			if msg.SrcGeo == "" || msg.SrcGeo == "--" {
 				msg.SrcGeo = kt.PrivateIP
 			}
 			msg.CustomStr["src_as_name"] = kt.PrivateIP
 			setSip = true
 		}
 		if kc.rule.IsInternal(dip, msg.DstAs) {
-			if msg.DstGeo == "" {
+			if msg.DstGeo == "" || msg.DstGeo == "--" {
 				msg.DstGeo = kt.PrivateIP
 			}
 			msg.CustomStr["dst_as_name"] = kt.PrivateIP
@@ -655,10 +663,10 @@ func (kc *KTranslate) doEnrichments(ctx context.Context, msgs []*kt.JCHF) []*kt.
 		}
 
 		// Guard some Ilse of Man shenanigans
-		if msg.SrcGeo == "GG" {
+		if msg.SrcGeo == "GG" && msg.SrcGeoRegion == "Isle of Man" {
 			msg.SrcGeo = "IM"
 		}
-		if msg.DstGeo == "GG" {
+		if msg.DstGeo == "GG" && msg.DstGeoRegion == "Isle of Man" {
 			msg.DstGeo = "IM"
 		}
 	}
