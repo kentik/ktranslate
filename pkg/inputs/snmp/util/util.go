@@ -175,7 +175,7 @@ func WalkOID(ctx context.Context, device *kt.SnmpDeviceConfig, oid string, serve
 		results, err = try.walk(oid)
 		if err == nil {
 			if i > 0 {
-				log.Infof("%s SNMP retry %d on OID %s succeeded", logName, i, oid)
+				log.Debugf("%s SNMP retry %d on OID %s succeeded", logName, i, oid)
 			}
 			if device.Debug {
 				log.Debugf("(%s) polling %s using %s took %v. attempt %d of %d.", device.DeviceIP, oid, runtime.FuncForPC(reflect.ValueOf(try.walk).Pointer()).Name(), time.Now().Sub(st), i, len(tries))
@@ -183,10 +183,10 @@ func WalkOID(ctx context.Context, device *kt.SnmpDeviceConfig, oid string, serve
 			return results, nil
 		}
 
-		log.Warnf("There was an SNMP polling error with the %s walking OID %s after %d retries: %v.", logName, oid, i, err)
+		log.Debugf("There was an SNMP polling error with the %s walking OID %s after %d retries: %v.", logName, oid, i, err)
 	}
 
-	log.Warnf("There was an error with the %s OID in the SNMP retry: %s.", logName, oid)
+	log.Warnf("There was an error with the %s OID in the SNMP retry: %s: %v.", logName, oid, err)
 	return nil, err
 }
 
