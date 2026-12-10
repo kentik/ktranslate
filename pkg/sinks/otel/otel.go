@@ -73,7 +73,41 @@ func (s *OtelSink) HttpInfo() map[string]float64 {
 	}
 }
 
+func parseSyslogSeverity(line string) (slog.Level, bool) {
+	sev := json.Get([]byte(line), "severity")
+	switch sev.ValueType() {
+	case jsoniter.NumberValue:
+		switch sev.ToInt() {
+		case 0, 1, 2, 3: // Emergency, Alert, Critical, Error
+			return slog.LevelError, true
+		case 4: // Warning
+			return slog.LevelWarn, true
+		case 5, 6: // Notice, Informational
+			return slog.LevelInfo, true
+		case 7: // Debug
+			return slog.LevelDebug, true
+		}
+	case jsoniter.StringValue:
+		switch strings.ToLower(strings.TrimSpace(sev.ToString())) {
+		case "emerg", "emergency", "alert", "crit", "critical", "err", "error", "fatal", "panic":
+			return slog.LevelError, true
+		case "warn", "warning":
+			return slog.LevelWarn, true
+		case "debug", "trace":
+			return slog.LevelDebug, true
+		case "notice", "info", "informational":
+			return slog.LevelInfo, true
+		}
+	}
+	return slog.LevelInfo, false
+}
+
 func parseLogLevel(line string) slog.Level {
+	if strings.HasPrefix(line, "{") {
+		if lvl, ok := parseSyslogSeverity(line); ok {
+			return lvl
+		}
+	}
 	switch {
 	case strings.Contains(line, " [Error] "), strings.Contains(line, " [Panic] "), strings.Contains(line, " [Fatal] "):
 		return slog.LevelError
