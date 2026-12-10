@@ -3,6 +3,7 @@ package otel
 import (
 	"context"
 	"log/slog"
+	"strings"
 
 	jsoniter "github.com/json-iterator/go"
 	go_metrics "github.com/kentik/go-metrics"
@@ -72,13 +73,26 @@ func (s *OtelSink) HttpInfo() map[string]float64 {
 	}
 }
 
+func parseLogLevel(line string) slog.Level {
+	switch {
+	case strings.Contains(line, " [Error] "), strings.Contains(line, " [Panic] "), strings.Contains(line, " [Fatal] "):
+		return slog.LevelError
+	case strings.Contains(line, " [Warn] "):
+		return slog.LevelWarn
+	case strings.Contains(line, " [Debug] "):
+		return slog.LevelDebug
+	default:
+		return slog.LevelInfo
+	}
+}
+
 // Forwards any logs recieved to the NR log API.
 func (s *OtelSink) watchLogs(ctx context.Context) {
 	s.Infof("Receiving logs...")
 	for {
 		select {
 		case log := <-s.logTee:
-			slog.LogAttrs(ctx, slog.LevelInfo, log)
+			slog.LogAttrs(ctx, parseLogLevel(log), log)
 			s.metrics.DeliveryLogs.Mark(1)
 		case <-ctx.Done():
 			s.Infof("Logs received")

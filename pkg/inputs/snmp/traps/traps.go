@@ -260,7 +260,7 @@ func (s *SnmpTrap) handle(packet *gosnmp.SnmpPacket, addr *net.UDPAddr) {
 		engineID = eid
 	}
 
-	s.log.Infof("got trapdata from %s, EngineID %s", addr.IP, engineID)
+	s.log.Debugf("got trapdata from %s, EngineID %s", addr.IP, engineID)
 	s.metrics.Traps.Mark(1)
 	s.mux.RLock()
 	defer s.mux.RUnlock()

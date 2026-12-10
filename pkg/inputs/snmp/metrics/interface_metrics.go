@@ -165,7 +165,11 @@ func (im *InterfaceMetrics) Poll(ctx context.Context, server *gosnmp.GoSNMP, las
 		}
 	}
 
-	im.log.Infof("SNMP interface metric poll - found metrics for %d interfaces.", len(deltas))
+	if len(deltas) == 0 {
+		im.log.Warnf("SNMP interface metric poll - found metrics for 0 interfaces.")
+	} else {
+		im.log.Debugf("SNMP interface metric poll - found metrics for %d interfaces.", len(deltas))
+	}
 
 	// See if we have an uptime delta to work with
 	for _, dm := range lastDeviceMetrics {

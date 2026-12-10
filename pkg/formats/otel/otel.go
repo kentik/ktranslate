@@ -866,7 +866,7 @@ func (f *OtelFormat) fromSnmpMetadata(in *kt.JCHF) []OtelData {
 	f.mux.Lock()
 	defer f.mux.Unlock()
 	if f.lastMetadata[in.DeviceName] == nil || lm.Size() >= f.lastMetadata[in.DeviceName].Size() {
-		f.Infof("New Metadata for %s", in.DeviceName)
+		f.Debugf("New Metadata for %s", in.DeviceName)
 		f.lastMetadata[in.DeviceName] = lm
 	} else {
 		f.Infof("The metadata for %s was not updated since the attribute size is smaller. New = %d < Old = %d, Size difference = %v.",
