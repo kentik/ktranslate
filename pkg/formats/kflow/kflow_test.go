@@ -39,3 +39,34 @@ func TestSeriToJflow(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomBigIntKeeps64Bits(t *testing.T) {
+	serBuf := make([]byte, 0)
+	assert := assert.New(t)
+	l := lt.NewTestContextL(logger.NilContext, t).GetLogger().GetUnderlyingLogger()
+
+	f, err := NewFormat(l, kt.CompressionGzip)
+	assert.NoError(err)
+
+	// Custom bigint values are 64-bit: a byte counter or a millisecond
+	// timestamp above 2^32 must come back unchanged.
+	flow := kt.NewJCHF()
+	flow.CompanyId = 10
+	flow.SrcAddr = "10.2.2.1"
+	flow.DstAddr = "10.2.2.2"
+	flow.Protocol = "TCP"
+	flow.CustomBigInt = map[string]int64{
+		"total_bytes": 5000000000,
+		"last_seen":   1765400000000,
+	}
+
+	res, err := f.To([]*kt.JCHF{flow}, serBuf)
+	assert.NoError(err)
+	assert.NotNil(res)
+
+	out, err := f.From(res)
+	assert.NoError(err)
+	assert.Equal(1, len(out))
+	assert.Equal(uint64(5000000000), out[0]["total_bytes"])
+	assert.Equal(uint64(1765400000000), out[0]["last_seen"])
+}
