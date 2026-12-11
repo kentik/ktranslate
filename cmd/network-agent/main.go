@@ -46,9 +46,6 @@ var (
 	apiDevices     string
 	snmpFile       string
 	snmpDisco      bool
-	kentikEmail    string
-	kentikPlan     int
-	apiRoot        string
 	sslCertFile    string
 	sslKeyFile     string
 	tagMapType     string
@@ -87,9 +84,6 @@ func init() {
 	flag.StringVar(&apiDevices, "api_devices", "", "json file containing dumy devices to use for the stub Kentik API")
 	flag.StringVar(&snmpFile, "snmp", "", "yaml file containing snmp config to use")
 	flag.BoolVar(&snmpDisco, "snmp_discovery", false, "If true, try to discover snmp devices on this network as configured.")
-	flag.StringVar(&kentikEmail, "kentik_email", "", "Kentik email to use for API calls")
-	flag.IntVar(&kentikPlan, "kentik_plan", 0, "Kentik plan id to use for creating devices")
-	flag.StringVar(&apiRoot, "api_root", "https://api.kentik.com", "API url prefix. If not set, defaults to https://api.kentik.com")
 	flag.StringVar(&sslCertFile, "ssl_cert_file", "", "SSL Cert file to use for serving HTTPS traffic")
 	flag.StringVar(&sslKeyFile, "ssl_key_file", "", "SSL Key file to use for serving HTTPS traffic")
 	flag.StringVar(&tagMapType, "tag_map_type", "", "type of mapping to use for tag values. file|null")
@@ -366,18 +360,6 @@ func applyFlags(cfg *networkagent.Config) error {
 					return
 				}
 				cfg.EnableSNMPDiscovery = v
-			case "kentik_email":
-				cfg.KentikCreds = []networkagent.KentikCred{networkagent.KentikCred{APIEmail: val, APIToken: os.Getenv(networkagent.KentikAPITokenEnvVar)}}
-			case "api_root":
-				cfg.APIBaseURL = val
-				cfg.GRPCBaseURL = strings.Replace(val, "api.kentik", "grpc.api.kentik", 1)
-			case "kentik_plan":
-				v, err := strconv.Atoi(val)
-				if err != nil {
-					errCh <- err
-					return
-				}
-				cfg.KentikPlan = v
 			case "ssl_cert_file":
 				cfg.SSLCertFile = val
 			case "ssl_key_file":

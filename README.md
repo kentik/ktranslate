@@ -1,8 +1,8 @@
 # New Relic Network Agent
 
-Listen for a feed of data to or from Kentik and pass on in a common form. Supports rollups and filtering as well.
+The New Relic Network Agent collects SNMP, flow, syslog and trap data and sends it to New Relic.
 
-See the [Wiki](https://github.com/kentik/ktranslate/wiki) for more details. Come visit the [Discord](https://discord.gg/XGDNRj528C) if you have any questions, need any assistance, or want to talk about the development of network-agent.
+See the [Wiki](https://docs.newrelic.com/docs/network-performance-monitoring/get-started/npm-introduction/) for more details.
 
 # Build:
 
@@ -22,11 +22,9 @@ To get your own MaxMind key, visit [MaxMind](https://www.maxmind.com).
 
 ```Usage of ./bin/network-agent:
   -api_device_file string
-    	File to sideload devices without hitting API
+    	Alternative name for -api_devices
   -api_devices string
-    	json file containing dumy devices to use for the stub Kentik API
-  -api_root string
-    	API url prefix. If not set, defaults to https://api.kentik.com (default "https://api.kentik.com")
+    	JSON file with a template device, used to build the local device list from snmp-base.yaml
   -application_map string
     	File containing custom application mappings
   -asn string
@@ -101,10 +99,6 @@ To get your own MaxMind key, visit [MaxMind](https://www.maxmind.com).
     	Also send stats about this collector
   -input_threads int
     	Number of threads to run for input processing (default 1)
-  -kentik_email string
-    	Kentik email to use for API calls
-  -kentik_plan int
-    	Kentik plan id to use for creating devices
   -listen string
     	IP:Port to listen on (default "127.0.0.1:8081")
   -log_level string
@@ -286,12 +280,8 @@ To get your own MaxMind key, visit [MaxMind](https://www.maxmind.com).
 
 The flag list above is a snapshot. `network-agent -h` on a current binary is authoritative for names.
 
-Newer operator guides live on the [wiki](https://github.com/kentik/ktranslate/wiki):
-
-* [Sending data with OTLP](https://github.com/kentik/ktranslate/wiki/Sending-Data-with-OTLP) (`-format=otel`, Grafana Cloud / Alloy)
-* [NetBox discovery](https://github.com/kentik/ktranslate/wiki/NetBox-Discovery)
-* [Sinks, formats, and rollups](https://github.com/kentik/ktranslate/wiki/Sinks-Formats-and-Rollups) (Kafka SASL/TLS, S3 endpoints, parquet, rollup flags)
-* [Advanced Configuration](https://github.com/kentik/ktranslate/wiki/Advanced-Ktranslate-Configuration) (`snmp-base.yaml`, profile git URL)
+Newer operator guides live on the [wiki](https://docs.newrelic.com/docs/network-performance-monitoring/get-started/network-monitoring-best-practices/):
+* [Advanced Configuration](https://docs.newrelic.com/docs/network-performance-monitoring/advanced/advanced-config/) (`snmp-base.yaml`, profile git URL)
 
 # pprof
 
