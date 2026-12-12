@@ -60,6 +60,35 @@ line2`,
 	assert.Contains(str, "line2")
 }
 
+func TestBytesMergesPointsWithSameTags(t *testing.T) {
+	assert := assert.New(t)
+	l := lt.NewTestContextL(logger.NilContext, t).GetLogger().GetUnderlyingLogger()
+
+	cfg := ktranslate.InfluxDBFormatConfig{MeasurementPrefix: "notempty"}
+	f, err := NewFormat(l, go_metrics.DefaultRegistry, kt.CompressionNone, &cfg)
+	assert.NoError(err)
+
+	// Two points with the same measurement and tags are written as one line
+	// that carries the fields of both.
+	input := InfluxDataSet{
+		InfluxData{
+			Name:   "interface",
+			Fields: map[string]int64{"in_octets": 100},
+			Tags:   map[string]interface{}{"device_name": "router1", "if_name": "eth0"},
+		},
+		InfluxData{
+			Name:   "interface",
+			Fields: map[string]int64{"out_octets": 200},
+			Tags:   map[string]interface{}{"device_name": "router1", "if_name": "eth0"},
+		},
+	}
+	res := f.Bytes(input)
+	lines := strings.Split(strings.TrimSpace(string(res)), "\n")
+	assert.Equal(1, len(lines), string(res))
+	assert.Contains(lines[0], "in_octets=100i")
+	assert.Contains(lines[0], "out_octets=200i")
+}
+
 func TestGetMib(t *testing.T) {
 	assert := assert.New(t)
 
