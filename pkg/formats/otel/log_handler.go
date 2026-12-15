@@ -133,6 +133,47 @@ func (ol *OtelLogger) RecordLog(msg *kt.JCHF, logLine string) error {
 }
 
 func strip(in map[string]interface{}) {
+	stripExcept(in, nil)
+}
+
+// eventAttrs flattens an event and strips default-looking values. A zero that an
+// SNMP trap actually carried is data, not a default, so it is kept; Flatten
+// merges the custom maps into the same namespace as the default flow fields,
+// which is why the origin has to be recorded here.
+func eventAttrs(in *kt.JCHF) map[string]interface{} {
+	var received map[string]bool
+	if in.EventType == kt.KENTIK_EVENT_SNMP_TRAP {
+		received = receivedZeros(in)
+	}
+	flat := in.Flatten()
+	stripExcept(flat, received)
+	return flat
+}
+
+// receivedZeros names the zero-valued integers set in the custom maps.
+func receivedZeros(in *kt.JCHF) map[string]bool {
+	var zeros map[string]bool
+	for k, v := range in.CustomInt {
+		if v == 0 {
+			if zeros == nil {
+				zeros = map[string]bool{}
+			}
+			zeros[k] = true
+		}
+	}
+	for k, v := range in.CustomBigInt {
+		if v == 0 {
+			if zeros == nil {
+				zeros = map[string]bool{}
+			}
+			zeros[k] = true
+		}
+	}
+	return zeros
+}
+
+// stripExcept is strip, but leaves zero integers named in keep in place.
+func stripExcept(in map[string]interface{}, keep map[string]bool) {
 	for k, v := range in {
 		switch tv := v.(type) {
 		case string:
@@ -140,11 +181,11 @@ func strip(in map[string]interface{}) {
 				delete(in, k)
 			}
 		case int32:
-			if tv == 0 {
+			if tv == 0 && !keep[k] {
 				delete(in, k)
 			}
 		case int64:
-			if tv == 0 {
+			if tv == 0 && !keep[k] {
 				delete(in, k)
 			}
 		}
