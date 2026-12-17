@@ -3,6 +3,7 @@ package otel
 import (
 	"context"
 	"log/slog"
+	"strings"
 
 	jsoniter "github.com/json-iterator/go"
 	go_metrics "github.com/kentik/go-metrics"
@@ -72,13 +73,60 @@ func (s *OtelSink) HttpInfo() map[string]float64 {
 	}
 }
 
+func parseSyslogSeverity(line string) (slog.Level, bool) {
+	sev := json.Get([]byte(line), "severity")
+	switch sev.ValueType() {
+	case jsoniter.NumberValue:
+		switch sev.ToInt() {
+		case 0, 1, 2, 3: // Emergency, Alert, Critical, Error
+			return slog.LevelError, true
+		case 4: // Warning
+			return slog.LevelWarn, true
+		case 5, 6: // Notice, Informational
+			return slog.LevelInfo, true
+		case 7: // Debug
+			return slog.LevelDebug, true
+		}
+	case jsoniter.StringValue:
+		switch strings.ToLower(strings.TrimSpace(sev.ToString())) {
+		case "emerg", "emergency", "alert", "crit", "critical", "err", "error", "fatal", "panic":
+			return slog.LevelError, true
+		case "warn", "warning":
+			return slog.LevelWarn, true
+		case "debug", "trace":
+			return slog.LevelDebug, true
+		case "notice", "info", "informational":
+			return slog.LevelInfo, true
+		}
+	}
+	return slog.LevelInfo, false
+}
+
+func parseLogLevel(line string) slog.Level {
+	if strings.HasPrefix(line, "{") {
+		if lvl, ok := parseSyslogSeverity(line); ok {
+			return lvl
+		}
+	}
+	switch {
+	case strings.Contains(line, " [Error] "), strings.Contains(line, " [Panic] "), strings.Contains(line, " [Fatal] "):
+		return slog.LevelError
+	case strings.Contains(line, " [Warn] "):
+		return slog.LevelWarn
+	case strings.Contains(line, " [Debug] "):
+		return slog.LevelDebug
+	default:
+		return slog.LevelInfo
+	}
+}
+
 // Forwards any logs recieved to the NR log API.
 func (s *OtelSink) watchLogs(ctx context.Context) {
 	s.Infof("Receiving logs...")
 	for {
 		select {
 		case log := <-s.logTee:
-			slog.LogAttrs(ctx, slog.LevelInfo, log)
+			slog.LogAttrs(ctx, parseLogLevel(log), log)
 			s.metrics.DeliveryLogs.Mark(1)
 		case <-ctx.Done():
 			s.Infof("Logs received")
