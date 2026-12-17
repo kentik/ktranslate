@@ -416,8 +416,7 @@ func (f *OtelFormat) toOtelMetric(in *kt.JCHF) []OtelData {
 		return f.fromKtranslate(in)
 	case kt.KENTIK_EVENT_SNMP_TRAP, kt.KENTIK_EVENT_EXT:
 		// This is actually an event, send out as an event to sink directly.
-		flat := in.Flatten()
-		strip(flat)
+		flat := eventAttrs(in)
 		b, err := json.Marshal(flat)
 		if err != nil {
 			f.Errorf("There was an error when sending an event: %v.", err)
