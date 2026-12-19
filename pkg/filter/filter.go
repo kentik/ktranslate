@@ -95,7 +95,7 @@ func (ff *FilterDefs) String() string {
 
 func (i *FilterDefs) Set(value string) error {
 	inner := FilterDefWrapper{}
-	for _, orSet := range strings.Split(strings.Replace(value, OrUpperCase, OrToken, 1), OrToken) {
+	for _, orSet := range strings.Split(strings.ReplaceAll(value, OrUpperCase, OrToken), OrToken) {
 		pts := strings.Split(orSet, ",")
 		if len(pts) < 3 {
 			return fmt.Errorf("Filter flag is defined by <type> dimension operator value")
@@ -110,13 +110,13 @@ func (i *FilterDefs) Set(value string) error {
 			}
 			pts = append([]string{string(ftype)}, pts...)
 		}
-		name := "" // default to a global filter, so no name.
-		if len(pts) == 5 {
-			name = pts[4]
-		}
 		ptn := make([]string, len(pts))
 		for i, p := range pts {
 			ptn[i] = strings.TrimSpace(p)
+		}
+		name := "" // default to a global filter, so no name.
+		if len(ptn) == 5 {
+			name = ptn[4]
 		}
 		inner = append(inner, FilterDef{
 			FType:     FilterType(ptn[0]),
@@ -134,7 +134,7 @@ func (i *FilterDefs) Set(value string) error {
 func GetFilters(log logger.Underlying, filters []string) ([]FilterWrapper, error) {
 	ff := FilterDefs{}
 	for _, f := range filters {
-		for _, andSet := range strings.Split(strings.Replace(f, AndUpperCase, AndToken, 1), AndToken) {
+		for _, andSet := range strings.Split(strings.ReplaceAll(f, AndUpperCase, AndToken), AndToken) {
 			if err := ff.Set(andSet); err != nil {
 				return nil, err
 			}
