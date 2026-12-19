@@ -44,3 +44,28 @@ func TestFilter(t *testing.T) {
 		assert.Equal(results[i], fs.Filter(kt.InputTesting[0]), "%d", i)
 	}
 }
+
+func TestFilterMultipleBooleanClauses(t *testing.T) {
+	l := lt.NewTestContextL(logger.NilContext, t).GetLogger().GetUnderlyingLogger()
+
+	filters := []string{
+		"foo,==,no OR custom_str.foo,==,nope OR fooII,==,12",
+		"foo,==,bar AND fooII,==,12 AND addr,src_addr,%,10.2.2.0/24",
+		"string, foo, ==, bar, my_filter",
+	}
+
+	fs, err := GetFilters(l, filters)
+	if !assert.NoError(t, err) {
+		return
+	}
+	if !assert.Len(t, fs, 5) {
+		return
+	}
+
+	assert.True(t, fs[0].Filter(kt.InputTesting[0]))
+	assert.True(t, fs[1].Filter(kt.InputTesting[0]))
+	assert.True(t, fs[2].Filter(kt.InputTesting[0]))
+	assert.True(t, fs[3].Filter(kt.InputTesting[0]))
+	assert.True(t, fs[4].Filter(kt.InputTesting[0]))
+	assert.Equal(t, "my_filter", fs[4].GetName())
+}
