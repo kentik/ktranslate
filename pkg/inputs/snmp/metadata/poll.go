@@ -119,7 +119,7 @@ func NewPoller(server *gosnmp.GoSNMP, gconf *kt.SnmpGlobalConfig, conf *kt.SnmpD
 func (p *Poller) StartLoop(ctx context.Context) {
 	interfaceCheck := tick.NewJitterTicker(p.interval, 25, 100)
 	runPoll := func() {
-		p.log.Infof("Start: Polling SNMP Interface")
+		p.log.Debugf("Start: Polling SNMP Interface")
 		deviceDataNew, err := p.PollSNMPMetadata(ctx)
 		if err != nil {
 			p.log.Warnf("There was an error when polling for SNMP devices: %v.", err)
