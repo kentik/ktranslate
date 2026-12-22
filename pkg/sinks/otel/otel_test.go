@@ -28,6 +28,11 @@ func TestParseLogLevel(t *testing.T) {
 		{`{"device_name":"leaf1","severity":"warning","message":"high temp"}`, slog.LevelWarn},
 		{`{"device_name":"leaf1","severity":"ERR","message":"link down"}`, slog.LevelError},
 		{`{"device_name":"leaf1","message":"no severity field"}`, slog.LevelInfo},
+		// Body markers must not override header severity or JSON without severity
+		{"2026-12-10T18:45:36.104+00:00 ktranslate/snmp-srl-hq [Warn] device reported [Error] in body", slog.LevelWarn},
+		{"2026-12-10T18:45:36.104+00:00 ktranslate/snmp-srl-hq [Info] forwarded [Warn] and [Error] text", slog.LevelInfo},
+		{`{"device_name":"leaf1","message":"no severity field [Error] in body"}`, slog.LevelInfo},
+		{`{"device_name":"leaf1","severity":"unknown","message":"body has [Error] marker"}`, slog.LevelInfo},
 	}
 	for _, tc := range cases {
 		if got := parseLogLevel(tc.line); got != tc.want {

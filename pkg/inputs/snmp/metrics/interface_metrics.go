@@ -111,6 +111,7 @@ func (im *InterfaceMetrics) Poll(ctx context.Context, server *gosnmp.GoSNMP, las
 	defer im.mux.Unlock()
 
 	deltas := map[string]map[string]uint64{}
+	attempted := false
 
 	for oid, varName := range im.oidMap {
 		var omib *kt.Mib
@@ -121,6 +122,7 @@ func (im *InterfaceMetrics) Poll(ctx context.Context, server *gosnmp.GoSNMP, las
 			omib = mib
 		}
 
+		attempted = true
 		results, err := snmp_util.WalkOID(ctx, im.conf, oid, server, im.log, "Counter")
 		if err != nil {
 			im.metrics.Errors.Mark(1)
@@ -165,7 +167,7 @@ func (im *InterfaceMetrics) Poll(ctx context.Context, server *gosnmp.GoSNMP, las
 		}
 	}
 
-	if len(deltas) == 0 {
+	if attempted && len(deltas) == 0 {
 		im.log.Warnf("SNMP interface metric poll - found metrics for 0 interfaces.")
 	} else {
 		im.log.Debugf("SNMP interface metric poll - found metrics for %d interfaces.", len(deltas))

@@ -107,13 +107,19 @@ func parseLogLevel(line string) slog.Level {
 		if lvl, ok := parseSyslogSeverity(line); ok {
 			return lvl
 		}
+		return slog.LevelInfo
 	}
-	switch {
-	case strings.Contains(line, " [Error] "), strings.Contains(line, " [Panic] "), strings.Contains(line, " [Fatal] "):
+	// ktranslate log header format: "<timestamp> <service> [<Level>] <message>"
+	fields := strings.SplitN(line, " ", 4)
+	if len(fields) < 3 {
+		return slog.LevelInfo
+	}
+	switch fields[2] {
+	case "[Error]", "[Panic]", "[Fatal]":
 		return slog.LevelError
-	case strings.Contains(line, " [Warn] "):
+	case "[Warn]":
 		return slog.LevelWarn
-	case strings.Contains(line, " [Debug] "):
+	case "[Debug]":
 		return slog.LevelDebug
 	default:
 		return slog.LevelInfo

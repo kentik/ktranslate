@@ -95,7 +95,9 @@ func NewLogger(ctx context.Context, log logger.ContextL, cfg *ktranslate.OtelFor
 		sdk.WithResource(newResource()),
 	)
 
-	otelLogger := slog.New(otelslog.NewOtelHandler(loggerProvider, &otelslog.HandlerOptions{}))
+	otelLogger := slog.New(otelslog.NewOtelHandler(loggerProvider, &otelslog.HandlerOptions{
+		Level: slog.LevelDebug,
+	}))
 
 	//configure default logger
 	slog.SetDefault(otelLogger)
